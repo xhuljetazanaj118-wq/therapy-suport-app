@@ -34,9 +34,9 @@ export default function TherapistRegisterpage() {
     defaultValues: { name: "", email: "", password: "", confirmPassword: "", role: "therapist" },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError("");
-    const result = register({ name: data.name, email: data.email, password: data.password, role: "therapist" });
+    const result = await register({ name: data.name, email: data.email, password: data.password, role: "therapist" });
     if (result.error) { setError(t(result.error)); return; }
     navigate("/dashboard");
   };
@@ -44,7 +44,7 @@ export default function TherapistRegisterpage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-app px-4">
       <div className="absolute right-4 top-4"><SettingsBar /></div>
-      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-6 shadow-sm sm:p-8">
         <h1 className="text-turquoise mb-2 text-2xl font-bold">{t("auth.registerTherapistTitle")}</h1>
         <p className="text-turquoise-muted mb-6 text-sm">{t("auth.registerTherapistSubtitle")}</p>
         {error && <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">{error}</div>}

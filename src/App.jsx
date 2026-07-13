@@ -19,6 +19,7 @@ import Habitspage from "@/page/Habitspage";
 import Emergencypage from "@/page/Emergencypage";
 import Messagespage from "@/page/Messagespage";
 import PatientRegisterpage from "@/page/PatientRegisterpage";
+import MoodCheckInpage from "@/page/MoodCheckInpage";
 
 function App() {
   return (
@@ -35,6 +36,15 @@ function App() {
                 <Route path="/register/therapist" element={<TherapistRegisterpage />} />
                 <Route path="/reset-password" element={<ResetPasswordpage />} />
                 <Route path="/emergency" element={<Emergencypage />} />
+
+                <Route
+                  path="/check-in"
+                  element={
+                    <ProtectedRoute>
+                      <MoodCheckInpage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 <Route
                   element={

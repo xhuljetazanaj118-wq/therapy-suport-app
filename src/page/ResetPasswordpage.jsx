@@ -34,9 +34,9 @@ export default function ResetPasswordpage() {
   const requestForm = useForm({ resolver: zodResolver(requestSchema), defaultValues: { email: "" } });
   const resetForm = useForm({ resolver: zodResolver(resetSchema), defaultValues: { token: "", password: "", confirmPassword: "" } });
 
-  const onRequest = (data) => {
+  const onRequest = async (data) => {
     setError("");
-    const result = forgotPassword(data.email);
+    const result = await forgotPassword(data.email);
     if (result.error) { setError(t(result.error)); return; }
     setResetToken(result.token);
     resetForm.setValue("token", result.token);
@@ -44,9 +44,9 @@ export default function ResetPasswordpage() {
     setStep("reset");
   };
 
-  const onReset = (data) => {
+  const onReset = async (data) => {
     setError("");
-    const result = reset({ token: data.token, password: data.password });
+    const result = await reset({ token: data.token, password: data.password });
     if (result.error) { setError(t(result.error)); return; }
     setMessage(t("auth.resetSuccess"));
     setStep("done");
@@ -55,7 +55,7 @@ export default function ResetPasswordpage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-app px-4">
       <div className="absolute right-4 top-4"><SettingsBar /></div>
-      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-6 shadow-sm sm:p-8">
         <h1 className="text-turquoise mb-2 text-2xl font-bold">{t("auth.resetPassword")}</h1>
         <p className="text-turquoise-muted mb-6 text-sm">
           {step === "request" ? t("auth.resetRequest") : t("auth.resetNew")}

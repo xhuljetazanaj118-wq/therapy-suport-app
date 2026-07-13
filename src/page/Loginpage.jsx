@@ -28,14 +28,19 @@ export default function Loginpage() {
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError("");
-    const result = login(data);
+    const result = await login(data);
     if (result.error) {
       setError(t(result.error));
       return;
     }
-    navigate("/dashboard");
+    const session = result.user;
+    if (session?.role === "therapist") {
+      navigate("/dashboard");
+    } else {
+      navigate("/check-in");
+    }
   };
 
   return (
@@ -43,7 +48,7 @@ export default function Loginpage() {
       <div className="absolute right-4 top-4">
         <SettingsBar />
       </div>
-      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-app bg-card-theme/95 p-6 shadow-sm sm:p-8">
         <h1 className="text-turquoise mb-2 text-2xl font-bold">{t("auth.welcomeBack")}</h1>
         <p className="text-turquoise-muted mb-6 text-sm">{t("auth.loginSubtitle")}</p>
 

@@ -1,60 +1,78 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import {
-  getAllConversations,
-  getConversationForPatient,
-  sendConversationMessage,
-} from "@/lib/storage";
+import { api } from "@/lib/api";
 
 const MessagesContext = createContext(null);
 
 export function MessagesProvider({ children }) {
   const { user } = useAuth();
   const [conversations, setConversations] = useState([]);
-  const [version, setVersion] = useState(0);
+  const [myTherapist, setMyTherapist] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(() => {
-    setConversations(getAllConversations());
-  }, []);
+  const refresh = useCallback(async () => {
+    if (!user) {
+      setConversations([]);
+      setMyTherapist(null);
+      return;
+    }
+
+    setLoading(true);
+    const result = await api.getConversations();
+    if (!result.error) {
+      setConversations(Array.isArray(result) ? result : []);
+    }
+
+    if (user.role === "user" && user.therapistId) {
+      const therapists = await api.getTherapists();
+      if (!therapists.error) {
+        setMyTherapist(therapists.find((t) => t.id === user.therapistId) || null);
+      }
+    } else {
+      setMyTherapist(null);
+    }
+    setLoading(false);
+  }, [user]);
 
   useEffect(() => {
     refresh();
-  }, [user, version, refresh]);
+  }, [refresh]);
 
   const sendMessage = useCallback(
-    (body, { patientId, patientName } = {}) => {
+    async (body, { patientId, patientName } = {}) => {
       if (!user || !body.trim()) return null;
 
-      const targetPatientId = user.role === "therapist" ? patientId : user.id;
-      const targetPatientName = user.role === "therapist" ? patientName : user.name;
+      const payload =
+        user.role === "therapist"
+          ? { patientId, patientName, body }
+          : { body };
 
-      if (!targetPatientId) return null;
-
-      const result = sendConversationMessage({
-        patientId: targetPatientId,
-        patientName: targetPatientName || "Përdorues",
-        senderId: user.id,
-        senderRole: user.role,
-        senderName: user.name,
-        body,
-      });
-
-      if (result) setVersion((v) => v + 1);
-      return result;
+      const result = await api.sendMessage(payload);
+      if (!result.error) {
+        await refresh();
+      }
+      return result.error ? null : result;
     },
-    [user]
+    [user, refresh]
   );
 
   const myConversation =
-    user?.role === "user" ? getConversationForPatient(user.id) : null;
+    user?.role === "user"
+      ? conversations.find(
+          (c) => c.patientId === user.id && c.therapistId === user.therapistId
+        ) || null
+      : null;
 
   return (
     <MessagesContext.Provider
       value={{
         conversations,
         myConversation,
+        myTherapist,
+        patientProfile: user?.role === "user" ? user : null,
         sendMessage,
         refresh,
+        loading,
       }}
     >
       {children}

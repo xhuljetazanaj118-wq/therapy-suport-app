@@ -27,10 +27,10 @@ export default function PatientRegisterpage() {
     defaultValues: { name: "", email: "" },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError("");
     setTempPassword("");
-    const result = registerPatient({
+    const result = await registerPatient({
       name: data.name,
       email: data.email,
     });

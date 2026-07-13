@@ -1,11 +1,12 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { TrendingUp, TrendingDown, Minus, BookOpen, Target, Smile, User, ChevronRight, UserPlus } from "lucide-react";
 import { useAppData } from "@/context/AppDataContext";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { useMessages } from "@/context/MessagesContext";
 import { translations } from "@/lib/translations";
-import { getTherapistPatientList, getUserData, getWeekDates, calculateStreak, formatDate } from "@/lib/storage";
+import { api } from "@/lib/api";
+import { getWeekDates, calculateStreak, formatDate } from "@/lib/storage";
 import PatientOverview from "@/components/therapist/PatientOverview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,16 @@ function MoodChart({ moods, weekDates, weekdays }) {
 }
 
 function PatientSummaryCard({ patient, weekDates, t }) {
-  const data = getUserData(patient.id);
+  const [data, setData] = useState({ moods: [], habits: [] });
+
+  useEffect(() => {
+    async function load() {
+      const result = await api.getUserData(patient.id);
+      if (!result.error) setData(result);
+    }
+    load();
+  }, [patient.id]);
+
   const weekMoods = data.moods.filter((m) => weekDates.includes(m.date));
   const avgMood = weekMoods.length
     ? (weekMoods.reduce((s, m) => s + m.score, 0) / weekMoods.length).toFixed(1)
@@ -79,10 +89,16 @@ function PatientSummaryCard({ patient, weekDates, t }) {
 function TherapistDashboard() {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const { conversations } = useMessages();
   const weekDates = getWeekDates();
+  const [patients, setPatients] = useState([]);
 
-  const patients = getTherapistPatientList(user.id, conversations);
+  useEffect(() => {
+    async function load() {
+      const result = await api.getMyPatients();
+      if (!result.error) setPatients(result);
+    }
+    load();
+  }, [user?.id]);
   const previewPatient = patients[0];
 
   return (

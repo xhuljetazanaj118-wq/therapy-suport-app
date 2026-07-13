@@ -38,9 +38,9 @@ export default function Moodpage() {
     setTags((prev) => prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    addMood({ score, tags, note });
+    await addMood({ score, tags, note });
     setScore(5); setTags([]); setNote("");
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -53,7 +53,7 @@ export default function Moodpage() {
     <div className="-mx-4 -mt-4 md:-mx-8 md:-mt-8">
       <NatureHero imageOnly />
 
-      <div className="relative z-10 -mt-52 mx-auto max-w-3xl space-y-6 rounded-t-3xl border-t-[5px] border-teal-500 bg-app px-4 py-8 shadow-lg md:-mt-72 md:px-8 lg:-mt-80">
+      <div className="relative z-10 -mt-36 mx-auto max-w-3xl space-y-6 rounded-t-3xl border-t-[5px] border-teal-500 bg-app px-4 py-8 shadow-lg sm:-mt-44 md:-mt-72 md:px-8 lg:-mt-80">
       {todayMood && (
         <div className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-3 text-sm text-teal-700 dark:border-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
           {t("mood.alreadyLogged", { score: todayMood.score })}

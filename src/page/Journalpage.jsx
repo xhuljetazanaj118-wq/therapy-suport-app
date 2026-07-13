@@ -27,11 +27,12 @@ export default function Journalpage() {
   const resetForm = () => { setTitle(""); setContent(""); setMood(""); setEditingId(null); setShowForm(false); };
   const startEdit = (entry) => { setEditingId(entry.id); setTitle(entry.title); setContent(entry.content); setMood(entry.mood?.toString() || ""); setShowForm(true); };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     const data = { title: title.trim(), content: content.trim(), mood: mood ? Number(mood) : null };
-    editingId ? updateJournal(editingId, data) : addJournal(data);
+    if (editingId) await updateJournal(editingId, data);
+    else await addJournal(data);
     resetForm();
   };
 
@@ -41,7 +42,7 @@ export default function Journalpage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-turquoise text-2xl font-bold">{t("journal.title")}</h1>
           <p className="text-turquoise-muted">{t("journal.subtitle")}</p>

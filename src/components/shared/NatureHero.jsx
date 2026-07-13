@@ -10,7 +10,7 @@ export default function NatureHero({ title, subtitle, compact = false, borderTop
     <section
       className={cn(
         "relative w-full overflow-hidden",
-        compact ? "h-56 md:h-64" : "h-screen"
+        compact ? "h-56 md:h-64" : imageOnly ? "h-48 sm:h-64 md:h-80 lg:h-screen" : "h-screen"
       )}
     >
       <img

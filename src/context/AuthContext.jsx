@@ -1,13 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import {
-  getSession,
-  loginUser,
-  logoutUser,
-  registerUser,
-  registerPatientByTherapist,
-  requestPasswordReset,
-  resetPassword,
-} from "@/lib/storage";
+import { api, setToken, clearToken, getToken } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
@@ -16,39 +8,54 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setUser(getSession());
-    setLoading(false);
+    async function loadSession() {
+      if (!getToken()) {
+        setLoading(false);
+        return;
+      }
+      const result = await api.me();
+      if (result.user) {
+        setUser(result.user);
+      } else {
+        clearToken();
+      }
+      setLoading(false);
+    }
+    loadSession();
   }, []);
 
-  const login = (credentials) => {
-    const result = loginUser(credentials);
-    if (result.user) setUser(result.user);
+  const login = async (credentials) => {
+    const result = await api.login(credentials);
+    if (result.user && result.token) {
+      setToken(result.token);
+      setUser(result.user);
+    }
     return result;
   };
 
-  const register = (data) => {
-    const result = registerUser(data);
-    if (result.user) {
-      loginUser({ email: data.email, password: data.password });
-      setUser(getSession());
+  const register = async (data) => {
+    const result = await api.register(data);
+    if (result.user && result.token) {
+      setToken(result.token);
+      setUser(result.user);
     }
     return result;
   };
 
   const logout = () => {
-    logoutUser();
+    clearToken();
     setUser(null);
   };
 
-  const forgotPassword = (email) => requestPasswordReset(email);
+  const forgotPassword = async (email) => api.forgotPassword(email);
 
-  const reset = (data) => resetPassword(data);
+  const reset = async (data) => api.resetPassword(data);
 
-  const registerPatient = (data) => {
+  const registerPatient = async (data) => {
     if (!user || user.role !== "therapist") {
       return { error: "errors.unauthorized" };
     }
-    return registerPatientByTherapist({ ...data, therapistId: user.id });
+    return api.registerPatient(data);
   };
 
   return (

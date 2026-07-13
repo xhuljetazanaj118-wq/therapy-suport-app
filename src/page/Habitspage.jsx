@@ -26,16 +26,16 @@ export default function Habitspage() {
   const [description, setDescription] = useState("");
   const today = new Date().toISOString().split("T")[0];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    addHabit({ title: title.trim(), type, description: description.trim() });
+    await addHabit({ title: title.trim(), type, description: description.trim() });
     setTitle(""); setDescription(""); setType("breathing"); setShowForm(false);
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-turquoise text-2xl font-bold">{t("habits.title")}</h1>
           <p className="text-turquoise-muted">{t("habits.subtitle")}</p>

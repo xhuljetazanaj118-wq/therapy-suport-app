@@ -1,96 +1,113 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import { getUserData, saveUserData, generateId } from "@/lib/storage";
+import { api } from "@/lib/api";
 
 const AppDataContext = createContext(null);
 
 export function AppDataProvider({ children }) {
   const { user } = useAuth();
   const [data, setData] = useState({ moods: [], journals: [], habits: [] });
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      setData(getUserData(user.id));
-    } else {
+  const refresh = useCallback(async () => {
+    if (!user || user.role !== "user") {
       setData({ moods: [], journals: [], habits: [] });
+      return;
     }
+    setLoading(true);
+    const result = await api.getMyData();
+    if (!result.error) {
+      setData({
+        moods: result.moods || [],
+        journals: result.journals || [],
+        habits: result.habits || [],
+      });
+    }
+    setLoading(false);
   }, [user]);
 
-  const persist = useCallback(
-    (newData) => {
-      setData(newData);
-      if (user) saveUserData(user.id, newData);
-    },
-    [user]
-  );
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
-  const addMood = (mood) => {
-    const entry = {
-      id: generateId(),
+  const addMood = async (mood) => {
+    const result = await api.addMood({
       date: new Date().toISOString().split("T")[0],
       score: mood.score,
       tags: mood.tags,
       note: mood.note || "",
-      createdAt: new Date().toISOString(),
-    };
-    persist({ ...data, moods: [entry, ...data.moods] });
-    return entry;
+    });
+    if (!result.error) {
+      setData((prev) => ({ ...prev, moods: [result, ...prev.moods] }));
+      return result;
+    }
+    return null;
   };
 
-  const addJournal = (entry) => {
-    const journal = {
-      id: generateId(),
+  const addJournal = async (entry) => {
+    const result = await api.addJournal({
       title: entry.title,
       content: entry.content,
       mood: entry.mood ?? null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    persist({ ...data, journals: [journal, ...data.journals] });
-    return journal;
+    });
+    if (!result.error) {
+      setData((prev) => ({ ...prev, journals: [result, ...prev.journals] }));
+      return result;
+    }
+    return null;
   };
 
-  const updateJournal = (id, updates) => {
-    const journals = data.journals.map((j) =>
-      j.id === id ? { ...j, ...updates, updatedAt: new Date().toISOString() } : j
-    );
-    persist({ ...data, journals });
+  const updateJournal = async (id, updates) => {
+    const result = await api.updateJournal(id, updates);
+    if (!result.error) {
+      setData((prev) => ({
+        ...prev,
+        journals: prev.journals.map((j) => (j.id === id ? result : j)),
+      }));
+    }
   };
 
-  const deleteJournal = (id) => {
-    persist({ ...data, journals: data.journals.filter((j) => j.id !== id) });
+  const deleteJournal = async (id) => {
+    const result = await api.deleteJournal(id);
+    if (!result.error) {
+      setData((prev) => ({
+        ...prev,
+        journals: prev.journals.filter((j) => j.id !== id),
+      }));
+    }
   };
 
-  const addHabit = (habit) => {
-    const newHabit = {
-      id: generateId(),
+  const addHabit = async (habit) => {
+    const result = await api.addHabit({
       title: habit.title,
       type: habit.type,
       description: habit.description || "",
-      completions: [],
-      createdAt: new Date().toISOString(),
-    };
-    persist({ ...data, habits: [...data.habits, newHabit] });
-    return newHabit;
-  };
-
-  const toggleHabitComplete = (id) => {
-    const today = new Date().toISOString().split("T")[0];
-    const habits = data.habits.map((h) => {
-      if (h.id !== id) return h;
-      const hasToday = h.completions.includes(today);
-      return {
-        ...h,
-        completions: hasToday
-          ? h.completions.filter((d) => d !== today)
-          : [...h.completions, today],
-      };
     });
-    persist({ ...data, habits });
+    if (!result.error) {
+      setData((prev) => ({ ...prev, habits: [...prev.habits, result] }));
+      return result;
+    }
+    return null;
   };
 
-  const deleteHabit = (id) => {
-    persist({ ...data, habits: data.habits.filter((h) => h.id !== id) });
+  const toggleHabitComplete = async (id) => {
+    const result = await api.toggleHabit(id);
+    if (!result.error) {
+      setData((prev) => ({
+        ...prev,
+        habits: prev.habits.map((h) => (h.id === id ? result : h)),
+      }));
+    }
+  };
+
+  const deleteHabit = async (id) => {
+    const result = await api.deleteHabit(id);
+    if (!result.error) {
+      setData((prev) => ({
+        ...prev,
+        habits: prev.habits.filter((h) => h.id !== id),
+      }));
+    }
   };
 
   return (
@@ -99,6 +116,8 @@ export function AppDataProvider({ children }) {
         moods: data.moods,
         journals: data.journals,
         habits: data.habits,
+        loading,
+        refresh,
         addMood,
         addJournal,
         updateJournal,

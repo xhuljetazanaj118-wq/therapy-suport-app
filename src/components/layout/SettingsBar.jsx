@@ -19,7 +19,7 @@ export default function SettingsBar({ className, vertical = false }) {
             onClick={() => setLang(l)}
             className={cn(
               "rounded-md px-2 py-1 text-xs font-medium uppercase transition-colors",
-              lang === l ? "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300" : "text-turquoise-muted hover:text-turquoise"
+              lang === l ? "bg-stone-200 text-stone-800 dark:bg-teal-800 dark:text-teal-100" : "text-neutral-500 hover:text-black dark:text-teal-300 dark:hover:text-teal-50"
             )}
           >
             {l}
@@ -32,7 +32,7 @@ export default function SettingsBar({ className, vertical = false }) {
           type="button"
           variant="ghost"
           size="icon"
-          className={cn("size-7", theme === "light" && "bg-teal-100 text-teal-700 dark:bg-teal-900/50")}
+          className={cn("size-7", theme === "light" && "bg-stone-200 text-stone-800 dark:bg-teal-800 dark:text-teal-100")}
           onClick={() => setTheme("light")}
           title={t("themeLight")}
         >
@@ -42,7 +42,7 @@ export default function SettingsBar({ className, vertical = false }) {
           type="button"
           variant="ghost"
           size="icon"
-          className={cn("size-7", theme === "dark" && "bg-teal-100 text-teal-700 dark:bg-teal-900/50")}
+          className={cn("size-7", theme === "dark" && "bg-stone-200 text-stone-800 dark:bg-teal-800 dark:text-teal-100")}
           onClick={() => setTheme("dark")}
           title={t("themeDark")}
         >

@@ -1,6 +1,8 @@
+import { useState, useEffect } from "react";
 import { TrendingUp, TrendingDown, Minus, Smile, BookOpen, Target } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { getUserData, getWeekDates, calculateStreak, formatDate } from "@/lib/storage";
+import { api } from "@/lib/api";
+import { getWeekDates, calculateStreak, formatDate } from "@/lib/storage";
 import { translations } from "@/lib/translations";
 import { EMOTION_TAG_MAP } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,11 +36,32 @@ function MiniMoodChart({ moods, weekDates, weekdays }) {
 
 export default function PatientOverview({ patientId, patientName, compact = false }) {
   const { t, lang } = useLanguage();
-  const data = getUserData(patientId);
+  const [data, setData] = useState({ moods: [], journals: [], habits: [] });
+  const [loading, setLoading] = useState(false);
   const { moods, journals, habits } = data;
   const weekDates = getWeekDates();
   const weekdays = translations[lang].dashboard.weekdays;
   const today = new Date().toISOString().split("T")[0];
+
+  useEffect(() => {
+    async function load() {
+      if (!patientId) {
+        setData({ moods: [], journals: [], habits: [] });
+        return;
+      }
+      setLoading(true);
+      const result = await api.getUserData(patientId);
+      if (!result.error) {
+        setData({
+          moods: result.moods || [],
+          journals: result.journals || [],
+          habits: result.habits || [],
+        });
+      }
+      setLoading(false);
+    }
+    load();
+  }, [patientId]);
 
   const weekMoods = moods.filter((m) => weekDates.includes(m.date));
   const avgMood = weekMoods.length
@@ -91,6 +114,12 @@ export default function PatientOverview({ patientId, patientName, compact = fals
   if (!patientId) {
     return (
       <p className="text-turquoise-muted p-6 text-center text-sm">{t("therapist.selectPatientOverview")}</p>
+    );
+  }
+
+  if (loading) {
+    return (
+      <p className="text-turquoise-muted p-6 text-center text-sm">{t("common.loading")}</p>
     );
   }
 
